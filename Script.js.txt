@@ -1,0 +1,115 @@
+// Data van gebruikers en routes
+const users = {
+  alice: {
+    name: "Alice",
+    route: [
+      [51.7829, 4.2373], // Bestenweard (Dirksland) - voorbeeld coördinaten
+      [51.7835, 4.2390],
+      [51.7840, 4.2400],
+      [51.7830, 4.2420],
+      [51.7820, 4.2410],
+      [51.7829, 4.2373]
+    ],
+    allowedArea: [
+      [51.7815, 4.2360],
+      [51.7850, 4.2450]
+    ]
+  },
+  bob: {
+    name: "Bob",
+    route: [
+      [51.7829, 4.2373],
+      [51.7820, 4.2350],
+      [51.7810, 4.2340],
+      [51.7805, 4.2360],
+      [51.7815, 4.2380],
+      [51.7829, 4.2373]
+    ],
+    allowedArea: [
+      [51.7800, 4.2330],
+      [51.7830, 4.2390]
+    ]
+  }
+};
+
+let currentUser = null;
+let map, routeLine, positionMarker;
+let walking = false;
+let positionIndex = 0;
+let alerts = [];
+
+const loginScreen = document.getElementById("login-screen");
+const mainScreen = document.getElementById("main-screen");
+const routeScreen = document.getElementById("route-screen");
+const alertsScreen = document.getElementById("alerts-screen");
+const emergencyScreen = document.getElementById("emergency-screen");
+
+const userNameEl = document.getElementById("user-name");
+const timeEl = document.getElementById("time");
+const statusEl = document.getElementById("status");
+const alertsList = document.getElementById("alerts-list");
+const callStatus = document.getElementById("call-status");
+
+function showScreen(screen) {
+  [loginScreen, mainScreen, routeScreen, alertsScreen, emergencyScreen].forEach(s => {
+    s.classList.remove("active");
+  });
+  screen.classList.add("active");
+}
+
+function updateTime() {
+  const now = new Date();
+  timeEl.textContent = now.toLocaleTimeString("nl-NL", { hour: '2-digit', minute: '2-digit' });
+}
+setInterval(updateTime, 1000);
+
+function onUserSelect(event) {
+  const userId = event.target.getAttribute("data-user");
+  if (!users[userId]) return;
+  currentUser = users[userId];
+  userNameEl.textContent = currentUser.name;
+  showScreen(mainScreen);
+  initMap();
+}
+
+document.querySelectorAll(".user-btn").forEach(btn => {
+  btn.addEventListener("click", onUserSelect);
+});
+
+document.getElementById("btn-logout").addEventListener("click", () => {
+  currentUser = null;
+  showScreen(loginScreen);
+  if (map) map.remove();
+  map = null;
+});
+
+document.getElementById("btn-route").addEventListener("click", () => {
+  showScreen(routeScreen);
+  if (!map) initMap();
+  resetRoute();
+});
+
+document.getElementById("btn-alerts").addEventListener("click", () => {
+  showScreen(alertsScreen);
+  renderAlerts();
+});
+
+document.getElementById("btn-emergency").addEventListener("click", () => {
+  showScreen(emergencyScreen);
+  callStatus.textContent = "";
+});
+
+document.getElementById("back-to-main").addEventListener("click", () => {
+  showScreen(mainScreen);
+  stopWalking();
+});
+
+document.getElementById("back-from-alerts").addEventListener("click", () => {
+  showScreen(mainScreen);
+});
+
+document.getElementById("back-from-emergency").addEventListener("click", () => {
+  showScreen(mainScreen);
+});
+
+document.getElementById("start-walk
